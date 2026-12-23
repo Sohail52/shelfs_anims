@@ -20,9 +20,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   position: fixed; inset: 0; overflow: hidden;
   background: var(--plaster), radial-gradient(90% 90% at 36% 24%, var(--wall-lit), var(--wall) 80%);
 }
-/* The scene's own plane is in front of the shelf, so it must let clicks through to the books. */
-#scene { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
-#scene :is(.book, .cover, .leaf) { transform-style: preserve-3d; }
+/* Two 3D spaces: the shelved books, and the open book in front of them. The dark sheet between them
+   is flat and in neither, so nothing can cut through it. Both let clicks through to the books. */
+#scene, #stage { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+#room :is(.book, .cover, .leaf) { transform-style: preserve-3d; }
 /* The shelf and what stands on it are flat pictures behind the books. Kept out of the books' 3D
    space, they cost almost nothing to draw while the leaves move. */
 #shelf { position: absolute; inset: 0; pointer-events: none; }
@@ -30,14 +31,14 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .clock, .plant { z-index: 4; } .lip { z-index: 5; } .strand, .cat { z-index: 6; }
 
 /* Shelf. Shadows are stretched images: a live blur would be redone every frame while the leaves move. */
-.board, .lip, .wall-shade, .stand-shade, .scrim { position: absolute; left: 0; top: 0; }
+.board, .lip, .wall-shade, .stand-shade { position: absolute; left: 0; top: 0; }
 .board { background: linear-gradient(rgba(255, 214, 160, .2), rgba(20, 8, 2, .45)), var(--grain) 0 0 / 900px 260px, #855434; transform-origin: 0 0; }
 .lip { background: linear-gradient(rgba(255, 222, 176, .34), transparent 9%, transparent 72%, rgba(18, 7, 2, .5)), var(--grain) 120px 90px / 900px 260px, #6d4227; border-radius: 2px; }
 .wall-shade { --shade: url("textures/shade-board.png"); --spread: -46px; pointer-events: none; }
 .stand-shade { --shade: url("textures/shade-wood.png"); --spread: -12px; transform-origin: 0 0; pointer-events: none; }
 :is(.wall-shade, .stand-shade, .cast, .foot)::before { content: ""; position: absolute; inset: var(--spread); background: var(--shade) 0 0 / 100% 100%; }
-.scrim { inset: -60%; opacity: 0; pointer-events: none; }
-.scrim.on { pointer-events: auto; }
+#scrim { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+#scrim.on { pointer-events: auto; }
 
 /* The room around the books */
 .light, .sun, .branch { position: absolute; pointer-events: none; }

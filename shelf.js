@@ -1,8 +1,8 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
-  const room = $('#room'), scene = $('#scene'), shelf = $('#shelf'), bar = $('#bar');
+  const room = $('#room'), scene = $('#scene'), shelf = $('#shelf'), stage = $('#stage'), scrim = $('#scrim'), bar = $('#bar');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const RATIO = 1.3, PERSPECTIVE = 2400, LEAVES = 3, OPEN_MS = 2300, CLOSE_MS = 1700;
+  const RATIO = 1.3, PERSPECTIVE = 2400, LEAVES = 3, CLEAR = .24, OPEN_MS = 2300, CLOSE_MS = 1700;
 
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const mix = (a, b, t) => a + (b - a) * t;
@@ -18,7 +18,7 @@
     parent.append(el);
     return el;
   };
-  scene.style.perspective = shelf.style.perspective = PERSPECTIVE + 'px';
+  scene.style.perspective = stage.style.perspective = shelf.style.perspective = PERSPECTIVE + 'px';
   const wallShade = add('wall-shade', shelf), board = add('board', shelf), lip = add('lip', shelf);
   Room.build(room, shelf);
 
@@ -59,7 +59,6 @@
     b.spine.addEventListener('blur', () => { b.wantHover = 0; wake(); });
     return b;
   });
-  const scrim = add('scrim');
 
   /* ---------- Layout ---------- */
   let L = {};
@@ -111,7 +110,6 @@
     css(lip, { width: px(w), height: px(Math.max(18, shelfH * .06)), transform: `translate3d(${px(left)},${px(floor)},${px(front)})` });
     css(wallShade, { width: px(w * .96), height: px(shelfH * .16), transform: `translate3d(${px(left + w * .02)},${px(floor + 34)},${px(front - depth)})` });
     books.forEach(b => { b.posed = ''; });
-    scrim.style.transform = `translateZ(${px(front + 14)})`;
     draw();
   }
 
@@ -176,11 +174,20 @@
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
   const NO_FILM = { playing: false, poster: 0, time: () => 0, play() {}, pause() {}, seek() {} };
   let active = null, last = null;
+  // Once a book is clear of its neighbours it moves to the stage, in front of the dark sheet.
+  function place(b) {
+    const home = b.p > CLEAR ? stage : scene;
+    if (b.el.parentNode === home) return;
+    const next = home === scene ? books.slice(b.i + 1).find(o => o.el.parentNode === scene)?.el ?? null : null;
+    const focused = b.el.contains(document.activeElement) && document.activeElement;
+    if (home.moveBefore) home.moveBefore(b.el, next); else home.insertBefore(b.el, next);
+    if (focused && document.activeElement !== focused) focused.focus({ preventScroll: true, focusVisible: false });
+  }
   function draw() {
-    books.forEach(pose);
+    books.forEach(b => { place(b); pose(b); });
     Room.cast.style.opacity = (books.reduce((sum, b) => sum + b.enter, 0) / books.length).toFixed(3);
-    const dim = Math.max(...books.map(b => span(b.p, .05, .5)));
-    shelf.style.perspectiveOrigin = scene.style.perspectiveOrigin = `${(50 + look.x * 12 * (1 - dim)).toFixed(3)}% ${(50 + look.y * 9 * (1 - dim)).toFixed(3)}%`;
+    const dim = Math.max(...books.map(b => span(b.p, CLEAR, .56)));
+    shelf.style.perspectiveOrigin = stage.style.perspectiveOrigin = scene.style.perspectiveOrigin = `${(50 + look.x * 12 * (1 - dim)).toFixed(3)}% ${(50 + look.y * 9 * (1 - dim)).toFixed(3)}%`;
     scrim.style.opacity = (dim * .94).toFixed(3);
     if (last) scrim.style.background = last.data.room;
   }

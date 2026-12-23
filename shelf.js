@@ -20,6 +20,8 @@
   };
   scene.style.perspective = stage.style.perspective = shelf.style.perspective = PERSPECTIVE + 'px';
   const wallShade = add('wall-shade', shelf), board = add('board', shelf), lip = add('lip', shelf);
+  // Phones have no room beside the books, so the cat, clock and plant get a small shelf of their own.
+  const low = { shade: add('wall-shade', shelf), board: add('board', shelf), lip: add('lip', shelf) };
   Room.build(room, shelf);
 
   const books = BOOKS.map((data, i) => {
@@ -65,22 +67,27 @@
   function layout() {
     const vw = innerWidth, vh = innerHeight;
     const single = vw < 720 && vh > vw;                 // phones: one page at a time
+    const compact = !single && vh < 480;                // phones held sideways
+    const touch = single || compact;
     // Even whole numbers keep the open pages on the pixel grid, so text stays sharp.
-    const H = Math.round((single ? Math.min(vh * .74, vw * .86 * RATIO) : Math.min(vh * .8, vw * .45 * RATIO, 760)) / 2) * 2;
+    const H = Math.round((single ? Math.min(vh * .74, vw * .86 * RATIO) : Math.min(vh * (compact ? .88 : .8), vw * (compact ? .4 : .45) * RATIO, 760)) / 2) * 2;
     const W = Math.round(H / RATIO / 2) * 2;
-    const shelfH = Math.min(vh * .5, vw * (vw < 720 ? .8 : .42), 460);
+    const shelfH = Math.min(vh * (single ? .42 : compact ? .6 : .5), vw * (vw < 720 && !compact ? .8 : .42), 460);
+    const lipH = Math.max(18, shelfH * .06), lowU = Math.min(vw * .92 / 540, shelfH / 400), lowGap = lipH + 16 + 215 * lowU;
     const maxT = Math.max(...BOOKS.map(b => b.thick)) * W;
     const back = maxT + 60;                             // the shelf stands this far behind the open book
-    const floor = vh * .5 + shelfH * .52;
+    const floor = single ? (vh - shelfH - lowGap - 75) / 2 + shelfH : vh * .5 + shelfH * .52;
+    const eye = (floor - shelfH * .52) / vh * 100;      // seen from level with the books
     const depth = shelfH / RATIO + 26;
-    L = { vw, vh, W, H, single, back, floor, openX: Math.round(vw / 2), openY: Math.round(vh * (single ? .45 : .47)) };
+    L = { vw, vh, W, H, single, back, floor, eye, openX: Math.round(vw / 2), openY: Math.round(vh * (single ? .45 : compact ? .5 : .47)) };
     room.classList.toggle('single', single);
+    room.classList.toggle('compact', compact);
 
     // Stand the books side by side; the last one leans on its neighbour.
     let x = 0;
     books.forEach((b, i) => {
-      b.T = b.data.thick * W;
       b.s = shelfH * b.data.tall / H;
+      b.T = Math.max(b.data.thick * W, touch ? 31 / b.s : 0);   // wide enough for a finger
       const t = b.T * b.s, h = H * b.s;
       b.lean = 0;
       if (i === books.length - 1) {
@@ -106,8 +113,15 @@
     const w = Math.min(vw * .92, x + shelfH * 1.9), left = (vw - w) / 2, front = 22 - back;
     L.depth = depth;
     css(board, { width: px(w), height: px(depth), transform: `translate3d(${px(left)},${px(floor)},${px(front)}) rotateX(-90deg)` });
-    Room.place({ u: shelfH / 400, side: (w - x) / 2, left: shift, right: shift + x, floor, front, depth, shelfH });
-    css(lip, { width: px(w), height: px(Math.max(18, shelfH * .06)), transform: `translate3d(${px(left)},${px(floor)},${px(front)})` });
+    Object.values(low).forEach(el => { el.hidden = !single; });
+    if (single) {
+      const at = floor + lowGap;
+      css(low.board, { width: px(w), height: px(depth), transform: `translate3d(${px(left)},${px(at)},${px(front)}) rotateX(-90deg)` });
+      css(low.lip, { width: px(w), height: px(lipH), transform: `translate3d(${px(left)},${px(at)},${px(front)})` });
+      css(low.shade, { width: px(w * .96), height: px(shelfH * .16), transform: `translate3d(${px(left + w * .02)},${px(at + 34)},${px(front - depth)})` });
+    }
+    Room.place({ u: shelfH / 400, side: (w - x) / 2, left: shift, right: shift + x, floor, front, depth, shelfH, low: single && { u: lowU, left, w, floor: floor + lowGap } });
+    css(lip, { width: px(w), height: px(lipH), transform: `translate3d(${px(left)},${px(floor)},${px(front)})` });
     css(wallShade, { width: px(w * .96), height: px(shelfH * .16), transform: `translate3d(${px(left + w * .02)},${px(floor + 34)},${px(front - depth)})` });
     books.forEach(b => { b.posed = ''; });
     draw();
@@ -187,7 +201,7 @@
     books.forEach(b => { place(b); pose(b); });
     Room.cast.style.opacity = (books.reduce((sum, b) => sum + b.enter, 0) / books.length).toFixed(3);
     const dim = Math.max(...books.map(b => span(b.p, CLEAR, .56)));
-    shelf.style.perspectiveOrigin = stage.style.perspectiveOrigin = scene.style.perspectiveOrigin = `${(50 + look.x * 12 * (1 - dim)).toFixed(3)}% ${(50 + look.y * 9 * (1 - dim)).toFixed(3)}%`;
+    shelf.style.perspectiveOrigin = stage.style.perspectiveOrigin = scene.style.perspectiveOrigin = `${(50 + look.x * 12 * (1 - dim)).toFixed(3)}% ${(mix(L.eye, 50, dim) + look.y * 9 * (1 - dim)).toFixed(3)}%`;
     scrim.style.opacity = (dim * .94).toFixed(3);
     if (last) scrim.style.background = last.data.room;
   }

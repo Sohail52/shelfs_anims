@@ -234,8 +234,9 @@ const Room = {
     });
   },
   // u: pixels per drawing unit. side: free shelf on each side of the books.
-  place({ u, side, left, right, floor, front, depth, shelfH }) {
-    const show = side > 205 * u, both = side > 318 * u;       // on a short shelf the cat gets the clock's place
+  // low: a second shelf for everything but the books, when there is no room beside them.
+  place({ u, side, left, right, floor, front, depth, shelfH, low }) {
+    const show = low || side > 205 * u, both = low || side > 318 * u;       // on a short shelf the cat gets the clock's place
     [this.clock, this.feet].forEach(el => { el.hidden = !both; });
     [this.plant, this.pots, this.cat, this.bed, ...this.strands].forEach(el => { el.hidden = !show; });
     const px = n => n.toFixed(1) + 'px';
@@ -243,7 +244,12 @@ const Room = {
     put(this.cast, left + shelfH * .1, floor - shelfH * .86, front - depth + 1, right - left, shelfH * .86);
     if (!show) return;
     const gap = both ? (side - 292 * u) / 3 : (side - 172 * u) / 2;
-    const cx = left - side + gap + 60 * u, catX = left - gap - 172 * u, x = right + side * .5 - 100 * u;
+    let cx = left - side + gap + 60 * u, catX = left - gap - 172 * u, x = right + side * .5 - 100 * u;
+    if (low) {
+      ({ u, floor } = low);
+      const space = (low.w - 492 * u) / 4;
+      cx = low.left + space + 60 * u; catX = low.left + space * 2 + 120 * u; x = low.left + space * 3 + 292 * u;
+    }
     put(this.clock, cx - 60 * u, floor - 130 * u, front - 60, 120 * u, 130 * u);
     this.pot = { x: x + 100 * u, floor, u };
     put(this.plant, x, floor - 209 * u, front - 34, 200 * u, 210 * u);

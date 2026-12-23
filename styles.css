@@ -166,10 +166,21 @@ i.bit { border-radius: 45%; }
 .text a:hover { text-decoration-thickness: 2px; }
 .text a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-/* Phones: bigger type, and links easy to hit with a thumb */
-.single .text { font-size: 1.26em; padding: 2.2em 1.7em 1.7em 2.2em; }
-.single .text h2, .compact .text h2 { font-size: 2.2em; }
-.single .text p, .compact .text p { margin-top: .8em; line-height: 1.45; }
+/* Phones: the book opens upwards, so the whole of it fits, animation above and words below */
+.single :is(.cover, .leaf) { transform-origin: 50% 0; }
+.single .verso { transform: rotateX(180deg); }
+.single .drop { transform-origin: 50% 100%; }
+.single .recto.sheet::after { background: linear-gradient(rgba(40,34,24,.24), rgba(40,34,24,.06) 5%, transparent 13%); }
+.single .verso.sheet::after { background: linear-gradient(0deg, rgba(20,16,10,.3), rgba(20,16,10,.08) 5%, transparent 13%); }
+.single .plate svg { width: auto; aspect-ratio: 400 / 520; margin: 0 auto; overflow: visible; }
+.single.reading #sound { opacity: 0; pointer-events: none; }
+
+/* Bigger type, and links easy to hit with a thumb */
+.single .text { font-size: max(12.5px, 1.12em); padding: 1.7em 1.6em 1.3em 2.3em; }
+.single .text h2 { font-size: 1.9em; }
+.single .text li { padding: .24em 0; line-height: 1.3; }
+.single .text li::before { top: .82em; }
+.single .text p { margin-top: .6em; line-height: 1.4; }
 .single .text .stack, .compact .text .stack { margin: 0; font-size: .84em; }
 .compact .text { font-size: 12.5px; padding: 1.3em 1.3em 1.1em 1.9em; }
 .compact .text h2 { font-size: 1.65em; }
@@ -184,7 +195,7 @@ i.bit { border-radius: 45%; }
 .blank .spine::after { display: none; }
 .blank .text { justify-content: center; }
 .blank .text p { margin: 0; font-size: 1.15em; color: var(--page-soft); }
-.unwritten #bar :is(#play, #track, #turn) { display: none; }
+.unwritten #bar :is(#play, #track) { display: none; }
 
 #sound {
   position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%;
@@ -214,7 +225,5 @@ i.bit { border-radius: 45%; }
 .compact #track { width: 44px; }
 #track { width: 120px; height: 2px; background: rgba(255,255,255,.28); overflow: hidden; }
 #track i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: 0 50%; }
-#turn { display: none; }
-.single #turn { display: block; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

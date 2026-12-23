@@ -66,12 +66,12 @@
   let L = {};
   function layout() {
     const vw = innerWidth, vh = innerHeight;
-    const single = vw < 720 && vh > vw;                 // phones: one page at a time
+    const single = vw < 720 && vh > vw;                 // phones: the book opens upwards, one page above the other
     const compact = !single && vh < 480;                // phones held sideways
     const touch = single || compact;
     // Even whole numbers keep the open pages on the pixel grid, so text stays sharp.
-    const H = Math.round((single ? Math.min(vh * .74, vw * .86 * RATIO) : Math.min(vh * (compact ? .88 : .8), vw * (compact ? .4 : .45) * RATIO, 760)) / 2) * 2;
-    const W = Math.round(H / RATIO / 2) * 2;
+    const H = Math.round((single ? Math.min((vh - 76) / 2, vw * 1.12) : Math.min(vh * (compact ? .88 : .8), vw * (compact ? .4 : .45) * RATIO, 760)) / 2) * 2;
+    const W = Math.round((single ? Math.min(vw * .9, H * 1.15) : H / RATIO) / 2) * 2;
     const shelfH = Math.min(vh * (single ? .42 : compact ? .6 : .5), vw * (vw < 720 && !compact ? .8 : .42), 460);
     const lipH = Math.max(18, shelfH * .06), lowU = Math.min(vw * .92 / 540, shelfH / 400), lowGap = lipH + 16 + 215 * lowU;
     const maxT = Math.max(...BOOKS.map(b => b.thick)) * W;
@@ -79,7 +79,7 @@
     const floor = single ? (vh - shelfH - lowGap - 75) / 2 + shelfH : vh * .5 + shelfH * .52;
     const eye = (floor - shelfH * .52) / vh * 100;      // seen from level with the books
     const depth = shelfH / RATIO + 26;
-    L = { vw, vh, W, H, single, back, floor, eye, openX: Math.round(vw / 2), openY: Math.round(vh * (single ? .45 : compact ? .5 : .47)) };
+    L = { vw, vh, W, H, single, back, floor, eye, openX: Math.round(vw / 2), openY: Math.round(single ? 14 + H + Math.max(0, vh - 76 - H * 2) / 2 : vh * (compact ? .5 : .47)) };
     room.classList.toggle('single', single);
     room.classList.toggle('compact', compact);
 
@@ -129,27 +129,28 @@
 
   const css = (el, o) => Object.assign(el.style, o);
   function size(b) {
-    const { W, H } = L, T = b.T, inset = Math.round(W * .014);
+    const { W, H, single } = L, T = b.T, inset = Math.round(W * .014);
     b.inset = inset;
     b.el.style.fontSize = px(W / 26);
     const box = (el, l, t, w, h, tr) => css(el, { left: px(l), top: px(t), width: px(w), height: px(h), transform: tr || '' });
     box(b.spine, -T / 2 - 1, -H / 2, T + 2, H, 'translateX(-1px) rotateY(-90deg)');
     box(b.back, 0, -H / 2, W, H, `translateZ(${px(-T / 2)}) rotateY(180deg)`);
-    box(b.drop, -W, -H / 2, W * 2, H);
+    // The pages meet at the hinge: the left edge, or the top edge when the book opens upwards.
+    const page = single ? [inset, -H / 2, W - inset * 2, H - inset] : [0, -H / 2 + inset, W - inset, H - inset * 2];
+    if (single) box(b.drop, 0, -H * 1.5, W, H * 2); else box(b.drop, -W, -H / 2, W * 2, H);
     box(b.rim, 0, -H / 2, W, H, `translateZ(${px(T / 2 - 10)})`);
     box(b.cover, 0, -H / 2, W, H);
     const pw = W - inset, ph = H - inset * 2;
     box(b.fore, pw - T / 2, -ph / 2, T - 4, ph, 'translateX(2px) rotateY(90deg)');
     box(b.top, 4, -ph / 2 - T / 2, pw - 4, T - 4, 'translateY(2px) rotateX(90deg)');
-    box(b.text, 0, -ph / 2, pw, ph, `translateZ(${px(T / 2 - 5)})`);
-    b.leaves.forEach(({ leaf }) => box(leaf, 0, -ph / 2, pw, ph));
+    box(b.text, ...page, `translateZ(${px(T / 2 - 5)})`);
+    b.leaves.forEach(({ leaf }) => box(leaf, ...page));
   }
 
   /* ---------- Pose: everything is a function of b.p (0 on the shelf, 1 open) ---------- */
-  let pan = 0, panNow = 0;                               // phones: 0 = left page, 1 = right page
   function pose(b) {
     const { W, H, back, openX, openY, single } = L, p = b.p;
-    const now = `${p} ${b.hover} ${b.enter} ${p ? panNow : 0}`;
+    const now = `${p} ${b.hover} ${b.enter}`;
     if (b.posed === now) return;                         // nothing about this book changed
     b.posed = now;
     const pull = span(p, 0, .26), turn = span(p, .16, .52), lid = span(p, .46, .84);
@@ -157,23 +158,25 @@
     const lean = b.lean * (still.matches ? 1 : clamp((b.enter - .75) / .25) ** 2);
 
     const restX = b.x + (1 - inn) * L.vw * 1.1;
-    const targetX = single ? openX + mix(W / 2, -W / 2, panNow) : openX;
+    const targetX = single ? openX - W / 2 : openX;
+    const fold = a => single ? `rotateX(${(180 * a).toFixed(3)}deg)` : `rotateY(${(-180 * a).toFixed(3)}deg)`;
     const x = mix(restX, mix(openX - W / 2, targetX, lid), turn);
-    const y = mix(b.y, openY, turn) - Math.sin(Math.PI * clamp(p / .52)) * H * .02;
+    const y = mix(b.y, single ? mix(L.vh / 2, openY + H / 2, lid) : openY, turn) - Math.sin(Math.PI * clamp(p / .52)) * H * .02;
     const outZ = -back + W * b.s + 30;
     const z = mix(mix(-back + b.hover * 34, outZ, pull), -(b.T / 2 - 5), span(p, .22, .56));
     const s = mix(b.s, 1, turn);
     b.el.style.transform = `translate3d(${px(x)},${px(y)},${px(z)}) rotateZ(${(lean * (1 - pull)).toFixed(3)}deg) rotateY(${(90 * (1 - turn)).toFixed(3)}deg) scale3d(${s.toFixed(4)},${s.toFixed(4)},${s.toFixed(4)})`;
 
-    b.cover.style.transform = `translateZ(${px(mix(b.T / 2, b.T / 2 - 9, lid))}) rotateY(${(-180 * lid).toFixed(3)}deg)`;
+    b.cover.style.transform = `translateZ(${px(mix(b.T / 2, b.T / 2 - 9, lid))}) ${fold(lid)}`;
     b.leaves.forEach(({ leaf, shadows }, i) => {
       const a = span(p, .54 + i * .055, .87 + i * .055 + (i === LEAVES - 1 ? .02 : 0));
-      leaf.style.transform = `translateZ(${px(mix(b.T / 2 - 2 - i, b.T / 2 - 4 - LEAVES + i, a))}) rotateY(${(-180 * a).toFixed(3)}deg)`;
+      leaf.style.transform = `translateZ(${px(mix(b.T / 2 - 2 - i, b.T / 2 - 4 - LEAVES + i, a))}) ${fold(a)}`;
       for (const s of shadows) s.style.opacity = (Math.sin(Math.PI * a) * .3).toFixed(3);
     });
     b.coverShadow.style.opacity = (Math.sin(Math.PI * lid) * .3).toFixed(3);
-    css(b.drop, { opacity: span(p, .3, .6).toFixed(3), transform: `translateZ(${px(-b.T / 2 - 1)}) scaleX(${((1 + lid) / 2).toFixed(4)})` });
+    css(b.drop, { opacity: span(p, .3, .6).toFixed(3), transform: `translateZ(${px(-b.T / 2 - 1)}) scale${single ? 'Y' : 'X'}(${((1 + lid) / 2).toFixed(4)})` });
 
+    b.spine.style.opacity = single && lid > .6 ? 0 : '';  // opened upwards, the spine would peek out at the side
     b.el.classList.toggle('shut', p < .02);
     b.el.classList.toggle('moving', p > 0 && p < 1);
 
@@ -227,7 +230,6 @@
       const want = active ? 0 : b.wantHover;
       if (Math.abs(b.hover - want) > .002) { b.hover += (want - b.hover) * (1 - Math.exp(-dt / 70)); moved = true; } else b.hover = want;
     });
-    if (Math.abs(panNow - pan) > .001) { panNow = still.matches ? pan : panNow + (pan - panNow) * (1 - Math.exp(-dt / 110)); moved = true; } else panNow = pan;
     if (Math.abs(look.tx - look.x) + Math.abs(look.ty - look.y) > .002) {
       const k = 1 - Math.exp(-dt / 180);
       look.x += (look.tx - look.x) * k; look.y += (look.ty - look.y) * k; moved = true;
@@ -252,8 +254,6 @@
   function open(b) {
     if (active) return close();
     active = last = b;
-    pan = panNow = b.data.blank ? 1 : 0;
-    turnLabel();
     ready(b);
     room.classList.toggle('unwritten', !!b.data.blank);
     Sound.wake();
@@ -300,9 +300,6 @@
     while (n + 1 < steps.length && t >= steps[n + 1][0]) n++;
     if (b.step !== n) { b.step = n; b.items.forEach((li, i) => li.classList.toggle('now', i === n)); }
   }
-  const turnLabel = () => { $('#turn').textContent = pan ? 'Watch' : 'Read'; };
-  const turnTo = v => { pan = v; turnLabel(); wake(); };
-
   $('#play').addEventListener('click', () => {
     if (!active) return;
     const paused = room.classList.toggle('paused');
@@ -311,7 +308,6 @@
     wake();
   });
   $('#close').addEventListener('click', close);
-  $('#turn').addEventListener('click', () => turnTo(pan ? 0 : 1));
 
   const sound = $('#sound');
   const setSound = on => {
@@ -338,27 +334,10 @@
     Room.drop(() => { Sound.smash(); if (!active) { Room.stir(); Room.settle(); } }, still.matches);
   });
 
-  let downX = null;
-  room.addEventListener('pointerdown', e => { downX = e.clientX; });
   room.addEventListener('click', e => {
-    if (!active || e.target.closest('#bar, #sound, a')) return;
-    if (!active.el.contains(e.target)) return close();
-    if (!L.single) return;
-    const dx = downX === null ? 0 : e.clientX - downX;
-    if (Math.abs(dx) > 30) return turnTo(dx < 0 ? 1 : 0);
-    turnTo(active.text.contains(e.target) ? 1 : 0);
+    if (active && !e.target.closest('#bar, #sound, a') && !active.el.contains(e.target)) close();
   });
-  // A touch swipe doesn't end in a click, so it is read here.
-  room.addEventListener('touchend', e => {
-    if (!active || !L.single || downX === null) return;
-    const dx = e.changedTouches[0].clientX - downX;
-    if (Math.abs(dx) > 40) turnTo(dx < 0 ? 1 : 0);
-  }, { passive: true });
-  addEventListener('keydown', e => {
-    if (e.key === 'Escape') close();
-    if (active && L.single && e.key === 'ArrowRight') turnTo(1);
-    if (active && L.single && e.key === 'ArrowLeft') turnTo(0);
-  });
+  addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || active || still.matches) return;

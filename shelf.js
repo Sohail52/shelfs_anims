@@ -1,6 +1,6 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
-  const room = $('#room'), scene = $('#scene'), bar = $('#bar');
+  const room = $('#room'), scene = $('#scene'), shelf = $('#shelf'), bar = $('#bar');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const RATIO = 1.3, PERSPECTIVE = 2400, LEAVES = 3, OPEN_MS = 2300, CLOSE_MS = 1700;
 
@@ -18,16 +18,17 @@
     parent.append(el);
     return el;
   };
-  scene.style.perspective = PERSPECTIVE + 'px';
-  const wallShade = add('wall-shade'), board = add('board'), lip = add('lip');
-  Room.build(room, scene);
+  scene.style.perspective = shelf.style.perspective = PERSPECTIVE + 'px';
+  const wallShade = add('wall-shade', shelf), board = add('board', shelf), lip = add('lip', shelf);
+  Room.build(room, shelf);
 
   const books = BOOKS.map((data, i) => {
-    const shade = add('stand-shade');
+    const shade = add('stand-shade', shelf);
     const el = add(data.blank ? 'book blank' : 'book');
     for (const k of ['cloth', 'foil', 'plate', 'accent', 'spine']) el.style.setProperty('--' + k, data[k]);
     el.style.setProperty('--title', data.font);
     const emblem = `<svg class="emblem" viewBox="0 0 24 24" aria-hidden="true">${data.emblem}</svg>`;
+    const shadows = '<div class="face shadow"></div><div class="face verso shadow"></div>';
     const blank = '<div class="face recto sheet"></div><div class="face verso sheet"></div>';
     el.innerHTML = `
       <div class="drop"></div>
@@ -42,12 +43,13 @@
         <p class="stack">${data.stack}</p>
         <div class="links">${data.live ? `<a href="${data.live}" target="_blank" rel="noopener">Visit site</a>` : ''}<a href="${data.repo}" target="_blank" rel="noopener">Source</a></div>`}
       </article>
-      ${Array.from({ length: LEAVES }, (_, n) => `<div class="leaf">${n < LEAVES - 1 ? blank : '<div class="face recto sheet"></div><div class="face verso sheet plate"></div>'}</div>`).join('')}
-      <div class="cover"><div class="face front cloth"><b>${data.title}</b>${emblem}</div><div class="face verso cloth"></div></div>`;
+      ${Array.from({ length: LEAVES }, (_, n) => `<div class="leaf">${n < LEAVES - 1 ? blank : '<div class="face recto sheet"></div><div class="face verso sheet plate"></div>'}${shadows}</div>`).join('')}
+      <div class="cover"><div class="face front cloth"><b>${data.title}</b>${emblem}</div><div class="face verso cloth"></div><div class="face verso shadow"></div></div>`;
     const b = {
       data, i, el, shade, p: 0, hover: 0, wantHover: 0, enter: still.matches ? 1 : 0, film: null,
       spine: $('.spine', el), text: $('.text', el), plate: $('.plate', el), cover: $('.cover', el),
-      leaves: [...el.querySelectorAll('.leaf')], drop: $('.drop', el), back: $('.back', el),
+      leaves: [...el.querySelectorAll('.leaf')].map(leaf => ({ leaf, shadows: leaf.querySelectorAll('.shadow') })),
+      coverShadow: $('.cover .shadow', el), drop: $('.drop', el), back: $('.back', el),
       fore: $('.fore', el), rim: $('.rim', el), top: $('.top', el), items: [...el.querySelectorAll('li')],
     };
     b.spine.addEventListener('click', e => { e.stopPropagation(); open(b); });
@@ -108,6 +110,7 @@
     Room.place({ u: shelfH / 400, side: (w - x) / 2, left: shift, right: shift + x, floor, front, depth, shelfH });
     css(lip, { width: px(w), height: px(Math.max(18, shelfH * .06)), transform: `translate3d(${px(left)},${px(floor)},${px(front)})` });
     css(wallShade, { width: px(w * .96), height: px(shelfH * .16), transform: `translate3d(${px(left + w * .02)},${px(floor + 34)},${px(front - depth)})` });
+    books.forEach(b => { b.posed = ''; });
     scrim.style.transform = `translateZ(${px(front + 14)})`;
     draw();
   }
@@ -120,20 +123,23 @@
     const box = (el, l, t, w, h, tr) => css(el, { left: px(l), top: px(t), width: px(w), height: px(h), transform: tr || '' });
     box(b.spine, -T / 2 - 1, -H / 2, T + 2, H, 'translateX(-1px) rotateY(-90deg)');
     box(b.back, 0, -H / 2, W, H, `translateZ(${px(-T / 2)}) rotateY(180deg)`);
-    box(b.drop, 0, -H / 2, W, H, `translateZ(${px(-T / 2 - 1)})`);
+    box(b.drop, -W, -H / 2, W * 2, H);
     box(b.rim, 0, -H / 2, W, H, `translateZ(${px(T / 2 - 10)})`);
     box(b.cover, 0, -H / 2, W, H);
     const pw = W - inset, ph = H - inset * 2;
     box(b.fore, pw - T / 2, -ph / 2, T - 4, ph, 'translateX(2px) rotateY(90deg)');
     box(b.top, 4, -ph / 2 - T / 2, pw - 4, T - 4, 'translateY(2px) rotateX(90deg)');
     box(b.text, 0, -ph / 2, pw, ph, `translateZ(${px(T / 2 - 5)})`);
-    b.leaves.forEach(l => box(l, 0, -ph / 2, pw, ph));
+    b.leaves.forEach(({ leaf }) => box(leaf, 0, -ph / 2, pw, ph));
   }
 
   /* ---------- Pose: everything is a function of b.p (0 on the shelf, 1 open) ---------- */
   let pan = 0, panNow = 0;                               // phones: 0 = left page, 1 = right page
   function pose(b) {
     const { W, H, back, openX, openY, single } = L, p = b.p;
+    const now = `${p} ${b.hover} ${b.enter} ${p ? panNow : 0}`;
+    if (b.posed === now) return;                         // nothing about this book changed
+    b.posed = now;
     const pull = span(p, 0, .26), turn = span(p, .16, .52), lid = span(p, .46, .84);
     const inn = out(b.enter);
     const lean = b.lean * (still.matches ? 1 : clamp((b.enter - .75) / .25) ** 2);
@@ -148,16 +154,16 @@
     b.el.style.transform = `translate3d(${px(x)},${px(y)},${px(z)}) rotateZ(${(lean * (1 - pull)).toFixed(3)}deg) rotateY(${(90 * (1 - turn)).toFixed(3)}deg) scale3d(${s.toFixed(4)},${s.toFixed(4)},${s.toFixed(4)})`;
 
     b.cover.style.transform = `translateZ(${px(mix(b.T / 2, b.T / 2 - 9, lid))}) rotateY(${(-180 * lid).toFixed(3)}deg)`;
-    b.leaves.forEach((l, i) => {
+    b.leaves.forEach(({ leaf, shadows }, i) => {
       const a = span(p, .54 + i * .055, .87 + i * .055 + (i === LEAVES - 1 ? .02 : 0));
-      l.style.transform = `translateZ(${px(mix(b.T / 2 - 2 - i, b.T / 2 - 4 - LEAVES + i, a))}) rotateY(${(-180 * a).toFixed(3)}deg)`;
-      l.style.setProperty('--dark', (Math.sin(Math.PI * a) * .3).toFixed(3));
+      leaf.style.transform = `translateZ(${px(mix(b.T / 2 - 2 - i, b.T / 2 - 4 - LEAVES + i, a))}) rotateY(${(-180 * a).toFixed(3)}deg)`;
+      for (const s of shadows) s.style.opacity = (Math.sin(Math.PI * a) * .3).toFixed(3);
     });
-    b.cover.style.setProperty('--dark', (Math.sin(Math.PI * lid) * .3).toFixed(3));
-    const spread = 1 + lid;
-    css(b.drop, { opacity: span(p, .3, .6).toFixed(3), width: px(W * spread), left: px(-W * lid) });
+    b.coverShadow.style.opacity = (Math.sin(Math.PI * lid) * .3).toFixed(3);
+    css(b.drop, { opacity: span(p, .3, .6).toFixed(3), transform: `translateZ(${px(-b.T / 2 - 1)}) scaleX(${((1 + lid) / 2).toFixed(4)})` });
 
     b.el.classList.toggle('shut', p < .02);
+    b.el.classList.toggle('moving', p > 0 && p < 1);
 
     const gone = clamp(1 - pull * 1.4) * (b.enter > .02 ? 1 : 0);
     css(b.shade, {
@@ -174,7 +180,7 @@
     books.forEach(pose);
     Room.cast.style.opacity = (books.reduce((sum, b) => sum + b.enter, 0) / books.length).toFixed(3);
     const dim = Math.max(...books.map(b => span(b.p, .05, .5)));
-    scene.style.perspectiveOrigin = `${(50 + look.x * 12 * (1 - dim)).toFixed(3)}% ${(50 + look.y * 9 * (1 - dim)).toFixed(3)}%`;
+    shelf.style.perspectiveOrigin = scene.style.perspectiveOrigin = `${(50 + look.x * 12 * (1 - dim)).toFixed(3)}% ${(50 + look.y * 9 * (1 - dim)).toFixed(3)}%`;
     scrim.style.opacity = (dim * .94).toFixed(3);
     if (last) scrim.style.background = last.data.room;
   }
@@ -211,12 +217,23 @@
   }
 
   /* ---------- Open, close, play ---------- */
+  const ready = b => { b.film ??= b.data.blank ? NO_FILM : createFilm(b.plate, b.data.id); };
+  // Prepare the animations one by one while nothing is happening, so the first click doesn't have to.
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
+  const prepare = () => {
+    const b = books.find(b => !b.film);
+    if (!b) return;
+    if (!raf) ready(b);
+    setTimeout(() => idle(prepare), 120);
+  };
+  setTimeout(() => idle(prepare), 2000);
+
   function open(b) {
     if (active) return close();
     active = last = b;
     pan = panNow = b.data.blank ? 1 : 0;
     turnLabel();
-    b.film ??= b.data.blank ? NO_FILM : createFilm(b.plate, b.data.id);
+    ready(b);
     room.classList.toggle('unwritten', !!b.data.blank);
     Sound.wake();
     Room.stir();

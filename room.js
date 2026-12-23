@@ -100,7 +100,7 @@ function paint(canvas, svg, w, h) {
 }
 
 const Room = {
-  build(room, scene) {
+  build(room, shelf) {
     const make = (cls, html, parent) => {
       const el = document.createElement('div');
       el.className = cls; el.innerHTML = html; el.setAttribute('aria-hidden', 'true');
@@ -109,14 +109,14 @@ const Room = {
     };
     const light = make('light', `<div class="sun">${SUN}</div><div class="branch">${BRANCH}</div>`, room);
     room.prepend(light);
-    this.cast = make('cast', '', scene);
-    this.pots = make('foot', '', scene);
-    this.feet = make('foot', '', scene);
-    this.bed = make('foot', '', scene);
-    this.cat = make('thing cat', CAT, scene);
-    this.clock = make('thing clock', CLOCK, scene);
-    this.plant = make('thing plant', '<canvas></canvas>'.repeat(4), scene);
-    this.strands = STRANDS.map((s, i) => make('thing strand s' + i, '<div class="swing"><canvas></canvas><canvas></canvas></div>', scene));
+    this.cast = make('cast', '', shelf);
+    this.pots = make('foot', '', shelf);
+    this.feet = make('foot', '', shelf);
+    this.bed = make('foot', '', shelf);
+    this.cat = make('thing cat', CAT, shelf);
+    this.clock = make('thing clock', CLOCK, shelf);
+    this.plant = make('thing plant', '<canvas></canvas>'.repeat(4), shelf);
+    this.strands = STRANDS.map((s, i) => make('thing strand s' + i, '<div class="swing"><canvas></canvas><canvas></canvas></div>', shelf));
     const hand = c => this.clock.querySelector('.' + c);
     const tick = () => {
       const d = new Date(), s = d.getSeconds(), m = d.getMinutes() + s / 60;

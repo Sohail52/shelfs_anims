@@ -24,38 +24,43 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #scene { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
 #scene * { transform-style: preserve-3d; }
 
-/* Shelf */
+/* Shelf. Shadows are stretched images: a live blur would be redone every frame while the leaves move. */
 .board, .lip, .wall-shade, .stand-shade, .scrim { position: absolute; left: 0; top: 0; }
 .board { background: linear-gradient(rgba(255, 214, 160, .2), rgba(20, 8, 2, .45)), var(--grain) 0 0 / 900px 260px, #855434; transform-origin: 0 0; }
-.lip { background: linear-gradient(rgba(255, 222, 176, .34), transparent 9%, transparent 72%, rgba(18, 7, 2, .5)), var(--grain) 120px 90px / 900px 260px, #6d4227; border-radius: 2px; display: grid; place-items: center; }
-.wall-shade { background: rgba(30, 38, 24, .5); filter: blur(26px); pointer-events: none; }
-.stand-shade { background: rgba(20, 8, 2, .6); filter: blur(7px); transform-origin: 0 0; pointer-events: none; }
+.lip { background: linear-gradient(rgba(255, 222, 176, .34), transparent 9%, transparent 72%, rgba(18, 7, 2, .5)), var(--grain) 120px 90px / 900px 260px, #6d4227; border-radius: 2px; }
+.wall-shade { --shade: url("textures/shade-board.png"); --spread: -46px; pointer-events: none; }
+.stand-shade { --shade: url("textures/shade-wood.png"); --spread: -12px; transform-origin: 0 0; pointer-events: none; }
+:is(.wall-shade, .stand-shade, .cast, .foot)::before { content: ""; position: absolute; inset: var(--spread); background: var(--shade) 0 0 / 100% 100%; }
 .scrim { inset: -60%; opacity: 0; pointer-events: none; }
 .scrim.on { pointer-events: auto; }
-
-#note {
-  color: #f3d9a4; font-size: 15px; font-weight: 500; line-height: 1; letter-spacing: .01em;
-  text-shadow: 0 -1px 0 rgba(0, 0, 0, .55); pointer-events: auto;
-}
-#note a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-#note a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
 /* The room around the books */
 .light, .sun, .branch { position: absolute; pointer-events: none; }
 .light { inset: 0; }
 .sun { left: 2%; top: -8%; width: 74%; height: 96%; opacity: .5; }
-.branch { left: 14%; top: -6%; width: 56%; opacity: .4; transform-origin: 0 0; will-change: transform; animation: sway 11s ease-in-out infinite alternate; }
+.branch { left: 14%; top: -6%; width: 56%; opacity: .4; transform-origin: 0 0; will-change: transform; animation: sway 5.5s ease-in-out infinite alternate; }
 .light svg, .thing svg, .thing canvas { display: block; width: 100%; height: 100%; overflow: visible; }
 .cast, .foot, .thing { position: absolute; left: 0; top: 0; }
-.cast { background: rgba(38, 48, 32, .38); filter: blur(26px); }
-.foot { background: rgba(20, 8, 2, .55); filter: blur(8px); transform-origin: 0 0; }
-.strand canvas { transform-origin: 50% 0; animation: hang 7s ease-in-out infinite alternate; }
-.s1 canvas { animation-duration: 8.5s; animation-delay: -3s; }
-.s2 canvas { animation-duration: 6s; animation-delay: -5s; }
-@keyframes sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.8deg) translateY(10px); } }
-@keyframes hang { from { transform: rotate(-1.300deg); } to { transform: rotate(1.500deg); } }
-.reading :is(.branch, .strand canvas) { animation-play-state: paused; }
-.reading #note { opacity: 0; visibility: hidden; }
+.cast { --shade: url("textures/shade-wall.png"); --spread: -46px; }
+.foot { --shade: url("textures/shade-wood.png"); --spread: -14px; transform-origin: 0 0; }
+#scene .thing { transform-style: flat; }
+.thing canvas { position: absolute; inset: 0; }
+
+/* A breeze that never stops. Uneven timings keep the leaves from moving as one. */
+.swing { position: absolute; inset: 0; transform-origin: 50% 0; animation: hang 3.1s ease-in-out infinite alternate; }
+.s1 .swing { animation-duration: 2.7s; animation-delay: -1.2s; }
+.s2 .swing { animation-duration: 2.3s; animation-delay: -2s; }
+.swing canvas { transform-origin: 50% 0; }
+.swing canvas + canvas { animation: flutter .9s ease-in-out infinite alternate; }
+.s1 canvas + canvas { animation-duration: .75s; }
+.s2 canvas + canvas { animation-duration: .8s; }
+.plant canvas:not(:last-child) { transform-origin: 50% 56%; animation: rustle 2.3s ease-in-out infinite alternate; }
+.plant canvas:nth-child(2) { animation-duration: 1.7s; animation-delay: -.8s; }
+.plant canvas:nth-child(3) { animation-duration: 2.9s; animation-delay: -1.7s; }
+@keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(3deg) translateY(14px); } }
+@keyframes hang { from { transform: rotate(-3deg) skewX(2deg); } to { transform: rotate(3.400deg) skewX(-2deg); } }
+@keyframes flutter { from { transform: rotate(-.8deg) translateY(-1px); } to { transform: rotate(.8deg) translateY(1.5px); } }
+@keyframes rustle { from { transform: rotate(-3.200deg); } to { transform: rotate(3.600deg) scale(1.015); } }
 
 /* Book */
 .book { pointer-events: auto; position: absolute; left: 0; top: 0; width: 0; height: 0; color: var(--foil); }
@@ -124,6 +129,22 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .text a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .text a:hover { text-decoration-thickness: 2px; }
 .text a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* The blank book: bare cloth, bare paper, one line */
+.blank .spine::after { display: none; }
+.blank .text { justify-content: center; }
+.blank .text p { margin: 0; font-size: 1.15em; color: var(--page-soft); }
+.unwritten #bar :is(#play, #track, #turn) { display: none; }
+
+#sound {
+  position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%;
+  color: #2f3a2c; transition: color .5s, background .2s;
+}
+#sound:hover { background: rgba(255, 255, 255, .2); }
+#sound:focus-visible { outline: 2px solid currentColor; }
+#sound svg { display: block; width: 24px; height: 24px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#sound[aria-pressed="false"] .waves, #sound[aria-pressed="true"] .cross { display: none; }
+.reading #sound { color: #fff; }
 
 /* Controls under the open book */
 #bar {

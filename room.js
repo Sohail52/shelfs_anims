@@ -5,32 +5,36 @@ const leaf = (x, y, turn, size, n) =>
   `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn.toFixed(1)}) scale(${size})"><path d="${LEAF}" fill="${GREENS[n % 4]}"/><path d="M0 2V25" stroke="#fff" stroke-opacity=".22" stroke-width="1.200"/></g>`;
 
 // A trailing stem: arcs over the rim, then hangs, with leaves on alternate sides.
-function strand(length, side, seed) {
+// Its leaves are split over two layers that move out of step, so they flutter against each other.
+function strand(length, side, seed, layer) {
   const at = t => [60 + side * (26 * Math.min(1, t * 5) + Math.sin(t * 5 + seed) * 7 * t), 16 + length * t - 12 * Math.sin(Math.min(1, t * 6) * Math.PI)];
   const pts = Array.from({ length: 25 }, (_, i) => at(i / 24));
   const count = Math.round(length / 19);
   let leaves = '';
   for (let i = 1; i <= count; i++) {
+    if (i % 2 !== layer) continue;
     const t = i / count, [x, y] = at(t), dir = i % 2 ? 1 : -1;
     leaves += leaf(x, y, i === count ? 0 : -dir * (48 + (i * 17 + seed * 9) % 22), .92 - t * .38, i + seed);
   }
-  return `<svg viewBox="0 0 120 ${length + 60}"><path d="M${pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#48684a" stroke-width="2"/>${leaves}</svg>`;
+  const stem = layer ? '' : `<path d="M${pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#48684a" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 120 ${length + 60}">${stem}${leaves}</svg>`;
 }
 
 const STRANDS = [{ length: 232, side: 1, x: 92, seed: 1 }, { length: 150, side: -1, x: 34, seed: 2 }, { length: 104, side: 1, x: 64, seed: 4 }];
 
+// Three clumps of leaves, then the pot in front of them.
 const PLANT = (() => {
   const crown = [[-78, 40, 1], [-56, 58, 1.15], [-34, 66, 1.05], [-14, 78, 1.25], [10, 70, 1.1], [30, 76, 1.2], [52, 60, 1.1], [74, 44, 1], [-62, 30, 1.1], [-22, 44, 1.2], [18, 42, 1.25], [58, 30, 1.1], [0, 24, 1.2]];
   const foliage = crown.map(([a, r, s], i) => {
     const k = a * Math.PI / 180, x = 100 + Math.sin(k) * r, y = 112 - Math.cos(k) * r;
     return `<path d="M100 118Q${(100 + Math.sin(k) * r * .3).toFixed(1)} ${(112 - r * .7).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="#48684a" stroke-width="2"/>` + leaf(x, y, a * .9 + (i % 2 ? 24 : -20) + (Math.abs(a) < 30 ? 160 : a > 0 ? -20 : 20), s, i);
-  }).join('');
-  return `<svg viewBox="0 0 200 210">
+  });
+  const clump = n => `<svg viewBox="0 0 200 210">${foliage.filter((_, i) => i % 3 === n).join('')}</svg>`;
+  return [clump(0), clump(1), clump(2), `<svg viewBox="0 0 200 210">
     <defs><linearGradient id="glaze"><stop stop-color="#f6f0e3"/><stop offset=".45" stop-color="#e6dcc8"/><stop offset="1" stop-color="#a99b82"/></linearGradient></defs>
-    ${foliage}
     <path d="M52 116H148L139 196a14 14 0 0 1-14 13H75a14 14 0 0 1-14-13z" fill="url(#glaze)"/>
     <path d="M55.500 146H144.500L141.500 172H58.500z" fill="#7a8f7a" fill-opacity=".5"/>
-    <rect x="47" y="108" width="106" height="15" rx="5" fill="url(#glaze)"/><path d="M52 124H148" stroke="#6b5d45" stroke-opacity=".35" stroke-width="3"/></svg>`;
+    <rect x="47" y="108" width="106" height="15" rx="5" fill="url(#glaze)"/><path d="M52 124H148" stroke="#6b5d45" stroke-opacity=".35" stroke-width="3"/></svg>`];
 })();
 
 const CLOCK = `<svg viewBox="0 0 120 130">
@@ -55,14 +59,13 @@ const BRANCH = (() => {
 })();
 
 // Draws an SVG into a canvas once per size, so hundreds of leaves move as a single picture.
-function paint(el, svg, w, h) {
+function paint(canvas, svg, w, h) {
   const scale = Math.min(devicePixelRatio || 1, 2), W = Math.round(w * scale), H = Math.round(h * scale);
-  const canvas = el.firstElementChild;
-  if (el.dataset.size === W + 'x' + H) return;
-  el.dataset.size = W + 'x' + H;
+  if (canvas.dataset.size === W + 'x' + H) return;
+  canvas.dataset.size = W + 'x' + H;
   const img = new Image();
   img.onload = () => {
-    if (el.dataset.size !== W + 'x' + H) return;
+    if (canvas.dataset.size !== W + 'x' + H) return;
     canvas.width = W; canvas.height = H;
     canvas.getContext('2d').drawImage(img, 0, 0, W, H);
   };
@@ -83,8 +86,8 @@ const Room = {
     this.pots = make('foot', '', scene);
     this.feet = make('foot', '', scene);
     this.clock = make('thing clock', CLOCK, scene);
-    this.plant = make('thing plant', '<canvas></canvas>', scene);
-    this.strands = STRANDS.map((s, i) => make('thing strand s' + i, '<canvas></canvas>', scene));
+    this.plant = make('thing plant', '<canvas></canvas>'.repeat(4), scene);
+    this.strands = STRANDS.map((s, i) => make('thing strand s' + i, '<div class="swing"><canvas></canvas><canvas></canvas></div>', scene));
     const hand = c => this.clock.querySelector('.' + c);
     const tick = () => {
       const d = new Date(), s = d.getSeconds(), m = d.getMinutes() + s / 60;
@@ -106,8 +109,9 @@ const Room = {
     const cx = left - side * .5, x = right + side * .5 - 100 * u;
     put(this.clock, cx - 60 * u, floor - 130 * u, front - 60, 120 * u, 130 * u);
     put(this.plant, x, floor - 209 * u, front - 34, 200 * u, 210 * u);
-    paint(this.plant, PLANT, 200 * u, 210 * u);
-    this.strands.forEach((el, i) => paint(el, strand(STRANDS[i].length, STRANDS[i].side, STRANDS[i].seed), 120 * u, (STRANDS[i].length + 60) * u));
+    PLANT.forEach((svg, i) => paint(this.plant.children[i], svg, 200 * u, 210 * u));
+    STRANDS.forEach((s, i) => [0, 1].forEach(layer =>
+      paint(this.strands[i].firstElementChild.children[layer], strand(s.length, s.side, s.seed, layer), 120 * u, (s.length + 60) * u)));
     this.strands.forEach((el, i) => put(el, x + STRANDS[i].x * u - 20 * u, floor - 116 * u, front + 2 + i, 120 * u, (STRANDS[i].length + 60) * u));
     const lay = (el, l, w) => Object.assign(el.style, { width: px(w), height: px(56), transform: `translate3d(${px(l)},${px(floor - .5)},${px(front - 14)}) rotateX(-90deg)` });
     lay(this.pots, x + 56 * u, 112 * u);

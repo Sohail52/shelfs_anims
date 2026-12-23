@@ -2,7 +2,9 @@
 
 Six projects as books on a shelf. Click one and it slides out, turns and opens: a 15-second
 animation on the left page, a short description on the right. Click outside the book, or press
-Esc, and it goes back.
+Esc, and it goes back. The untitled book at the end is for whatever comes next.
+
+Sound is off by default. The speaker button in the corner turns it on, and the choice is remembered.
 
 Plain HTML, CSS and JavaScript, with no build step. Open `index.html`, or serve the folder:
 
@@ -15,6 +17,7 @@ python -m http.server 4173
 | `books.js`   | Titles, colours, copy and links. Add or edit a book here           |
 | `scenes.js`  | The six 15-second animations, as SVG plus timed moves              |
 | `shelf.js`   | Layout, the 3D book, opening and closing                           |
+| `sound.js`   | The soft hush as a book opens, made in the browser                 |
 | `room.js`    | The sunlight, plant and clock around the books                     |
 | `styles.css` | Looks                                                              |
 

@@ -1,6 +1,6 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
-  const room = $('#room'), scene = $('#scene'), bar = $('#bar'), note = $('#note');
+  const room = $('#room'), scene = $('#scene'), bar = $('#bar');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const RATIO = 1.3, PERSPECTIVE = 2400, LEAVES = 3, OPEN_MS = 2300, CLOSE_MS = 1700;
 
@@ -20,12 +20,11 @@
   };
   scene.style.perspective = PERSPECTIVE + 'px';
   const wallShade = add('wall-shade'), board = add('board'), lip = add('lip');
-  lip.append(note);
   Room.build(room, scene);
 
   const books = BOOKS.map((data, i) => {
     const shade = add('stand-shade');
-    const el = add('book');
+    const el = add(data.blank ? 'book blank' : 'book');
     for (const k of ['cloth', 'foil', 'plate', 'accent', 'spine']) el.style.setProperty('--' + k, data[k]);
     el.style.setProperty('--title', data.font);
     const emblem = `<svg class="emblem" viewBox="0 0 24 24" aria-hidden="true">${data.emblem}</svg>`;
@@ -35,13 +34,13 @@
       <div class="back cloth"></div>
       <div class="rim cloth"></div>
       <div class="edge fore"></div><div class="edge flat top"></div>
-      <button class="spine cloth" type="button" aria-label="Open ${data.title}"><b>${data.title}</b><svg class="motif" viewBox="0 0 40 110" aria-hidden="true">${data.motif}</svg>${emblem}</button>
-      <article class="text recto sheet" inert aria-label="${data.title}">
+      <button class="spine cloth" type="button" aria-label="Open ${data.title || 'the untitled book'}"><b>${data.title}</b><svg class="motif" viewBox="0 0 40 110" aria-hidden="true">${data.motif}</svg>${emblem}</button>
+      <article class="text recto sheet" inert aria-label="${data.title || 'Untitled'}">${data.blank ? `<p>${data.line}</p>` : `
         <h2>${data.title}</h2>
         <p>${data.blurb}</p>
         <ol>${data.steps.map(s => `<li>${s[1]}</li>`).join('')}</ol>
         <p class="stack">${data.stack}</p>
-        <div class="links">${data.live ? `<a href="${data.live}" target="_blank" rel="noopener">Visit site</a>` : ''}<a href="${data.repo}" target="_blank" rel="noopener">Source</a></div>
+        <div class="links">${data.live ? `<a href="${data.live}" target="_blank" rel="noopener">Visit site</a>` : ''}<a href="${data.repo}" target="_blank" rel="noopener">Source</a></div>`}
       </article>
       ${Array.from({ length: LEAVES }, (_, n) => `<div class="leaf">${n < LEAVES - 1 ? blank : '<div class="face recto sheet"></div><div class="face verso sheet plate"></div>'}</div>`).join('')}
       <div class="cover"><div class="face front cloth"><b>${data.title}</b>${emblem}</div><div class="face verso cloth"></div></div>`;
@@ -107,7 +106,7 @@
     L.depth = depth;
     css(board, { width: px(w), height: px(depth), transform: `translate3d(${px(left)},${px(floor)},${px(front)}) rotateX(-90deg)` });
     Room.place({ u: shelfH / 400, side: (w - x) / 2, left: shift, right: shift + x, floor, front, depth, shelfH });
-    css(lip, { width: px(w), height: px(Math.max(28, shelfH * .078)), transform: `translate3d(${px(left)},${px(floor)},${px(front)})` });
+    css(lip, { width: px(w), height: px(Math.max(18, shelfH * .06)), transform: `translate3d(${px(left)},${px(floor)},${px(front)})` });
     css(wallShade, { width: px(w * .96), height: px(shelfH * .16), transform: `translate3d(${px(left + w * .02)},${px(floor + 34)},${px(front - depth)})` });
     scrim.style.transform = `translateZ(${px(front + 14)})`;
     draw();
@@ -169,9 +168,11 @@
 
   // The viewpoint follows the mouse a little, and settles to the centre as a book opens.
   const look = { x: 0, y: 0, tx: 0, ty: 0 };
+  const NO_FILM = { playing: false, poster: 0, time: () => 0, play() {}, pause() {}, seek() {} };
   let active = null, last = null;
   function draw() {
     books.forEach(pose);
+    Room.cast.style.opacity = (books.reduce((sum, b) => sum + b.enter, 0) / books.length).toFixed(3);
     const dim = Math.max(...books.map(b => span(b.p, .05, .5)));
     scene.style.perspectiveOrigin = `${(50 + look.x * 12 * (1 - dim)).toFixed(3)}% ${(50 + look.y * 9 * (1 - dim)).toFixed(3)}%`;
     scrim.style.opacity = (dim * .94).toFixed(3);
@@ -187,8 +188,10 @@
     books.forEach((b, i) => {
       const goal = b === active ? 1 : 0;
       if (b.p !== goal) {
+        const was = b.p;
         b.p = still.matches ? goal : clamp(b.p + (goal ? dt / OPEN_MS : -dt / CLOSE_MS));
         moved = true;
+        if (!still.matches) Sound.follow(was, b.p);
         if (b.p === 0) shelved(b);
         if (b.p === 1) b.text.inert = false;
         if (goal && b.p > .82) play(b);
@@ -211,9 +214,11 @@
   function open(b) {
     if (active) return close();
     active = last = b;
-    pan = panNow = 0;
+    pan = panNow = b.data.blank ? 1 : 0;
     turnLabel();
-    b.film ??= createFilm(b.plate, b.data.id);
+    b.film ??= b.data.blank ? NO_FILM : createFilm(b.plate, b.data.id);
+    room.classList.toggle('unwritten', !!b.data.blank);
+    Sound.wake();
     b.started = false;
     b.film.seek(0);
     room.classList.add('reading');
@@ -267,10 +272,24 @@
   $('#close').addEventListener('click', close);
   $('#turn').addEventListener('click', () => turnTo(pan ? 0 : 1));
 
+  const sound = $('#sound');
+  const setSound = on => {
+    Sound.on = on;
+    sound.setAttribute('aria-pressed', on);
+    sound.title = on ? 'Turn sound off' : 'Turn sound on';
+  };
+  sound.addEventListener('click', () => {
+    setSound(!Sound.on);
+    Sound.wake();
+    Sound.hush();
+    try { localStorage.setItem('shelf-sound', Sound.on ? 'on' : 'off'); } catch {}
+  });
+  try { setSound(localStorage.getItem('shelf-sound') === 'on'); } catch {}
+
   let downX = null;
   room.addEventListener('pointerdown', e => { downX = e.clientX; });
   room.addEventListener('click', e => {
-    if (!active || e.target.closest('#bar, a')) return;
+    if (!active || e.target.closest('#bar, #sound, a')) return;
     if (!active.el.contains(e.target)) return close();
     if (!L.single) return;
     const dx = downX === null ? 0 : e.clientX - downX;

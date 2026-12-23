@@ -70,4 +70,10 @@ const BOOKS = [
     stack: 'React, Spring Boot, Lambda, DynamoDB',
     live: 'https://url-steel.vercel.app', repo: GH + 'url',
   },
+  // Whatever comes next. Give it a title, a scene and the fields above when it's ready.
+  {
+    id: 'next', blank: true, title: '', thick: .12, tall: .77, spine: 1.5, font: '500 1em "Literata", serif',
+    cloth: '#c9b793', foil: '#5d4f35', plate: '#fbfaf7', room: '#37301f', accent: '#5d4f35',
+    emblem: '', motif: '', steps: [], line: 'Still writing this one.',
+  },
 ];

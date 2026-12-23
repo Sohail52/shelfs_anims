@@ -33,7 +33,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 #note {
   position: absolute; left: 0; right: 0; text-align: center; padding: 0 24px;
-  font-size: 15px; transition: opacity .4s;
+  font-size: 15px; line-height: 1.45; text-wrap: balance; transition: opacity .4s;
 }
 #note a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .reading #note { opacity: 0; visibility: hidden; }

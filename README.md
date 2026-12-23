@@ -17,7 +17,7 @@ python -m http.server 4173
 | `books.js`   | Titles, colours, copy and links. Add or edit a book here           |
 | `scenes.js`  | The six 15-second animations, as SVG plus timed moves              |
 | `shelf.js`   | Layout, the 3D book, opening and closing                           |
-| `sound.js`   | The soft hush as a book opens, made in the browser                 |
+| `sound.js`   | The hush of a book, the cat and the breaking pot, made in the browser |
 | `room.js`    | The sunlight, plant, cat and clock around the books                |
 | `styles.css` | Looks                                                              |
 

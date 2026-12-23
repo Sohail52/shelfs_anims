@@ -59,7 +59,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .swing canvas + canvas { animation: flutter .9s ease-in-out infinite alternate; }
 .s1 canvas + canvas { animation-duration: .75s; }
 .s2 canvas + canvas { animation-duration: .8s; }
-.plant canvas:not(:last-child) { transform-origin: 50% 56%; animation: rustle 2.3s ease-in-out infinite alternate; }
+.plant canvas:nth-child(-n+3) { transform-origin: 50% 56%; animation: rustle 2.3s ease-in-out infinite alternate; }
 .plant canvas:nth-child(2) { animation-duration: 1.7s; animation-delay: -.8s; }
 .plant canvas:nth-child(3) { animation-duration: 2.9s; animation-delay: -1.7s; }
 
@@ -72,6 +72,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .cat .lid { transition: opacity .2s .6s; }
 .awake .eye { transform: none; opacity: 1; transition: transform .16s ease-out; }
 .awake .lid { opacity: 0; transition: none; }
+.hit { position: absolute; inset: 0; pointer-events: auto; border-radius: 12px; }
+.cat .hit { inset: 14% 4% 40% 2%; }
+.plant .hit { inset: 6% 16% 0; }
+.hit:focus-visible { outline: 3px solid var(--ink); }
+.cat .tongue { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); transition: transform .15s; }
+.tease .tongue { transform: none; }
+.tease .cat-head { transform-origin: 71% 55%; animation: tease 1.2s ease-in-out; }
+.falling { z-index: 7; }
+.bit { position: absolute; left: 0; top: 0; z-index: 8; }
+i.bit { border-radius: 45%; }
+@keyframes tease { 20% { transform: translateY(-4px) rotate(-7deg); } 45% { transform: translateY(-2px) rotate(6deg); } 70% { transform: translateY(-3px) rotate(-5deg); } }
 .cat .ear { transform-origin: 50% 100%; }
 .twitch .far { animation: twitch .5s ease-out; }
 @keyframes breathe { from { transform: scale(1); } to { transform: scale(1.008, 1.045); } }

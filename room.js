@@ -66,6 +66,7 @@ const CAT = (() => {
     <path d="M125 44v11M115 46l2 8M135 46l-2 8M93 71l9 1M94 79l8-1M157 71l-9 1M156 79l-8-1" stroke="#a95f26" stroke-width="3" stroke-linecap="round" opacity=".75"/>
     <path d="M125 74c5 0 7 3 12 5 6 3 4 16-12 16s-18-13-12-16c5-2 7-5 12-5z" fill="#f8e6cd"/>
     <path d="M121.500 78.500h7c1 0 1 1 .5 1.800l-3 3a1.400 1.400 0 0 1-2 0l-3-3c-.5-.8-.5-1.800.5-1.800z" fill="#c96f5e"/>
+    <path class="tongue" d="M121 86.500h8v5.500a4 4 0 0 1-8 0z" fill="#e8808a"/>
     <path d="M125 83.500c0 4-5 5-8 3M125 83.500c0 4 5 5 8 3" fill="none" stroke="#6d3d1c" stroke-width="1.600" stroke-linecap="round"/>
     <path d="M104 83 86 80M104 87l-17 3M146 83l18-3M146 87l17 3" stroke="#fff6e6" stroke-width="1" stroke-linecap="round" opacity=".85"/>
     <path d="M104 70c3 4 9 4 12 0" fill="none" stroke="#6d3d1c" stroke-width="2.200" stroke-linecap="round"/>
@@ -113,10 +114,12 @@ const Room = {
     this.pots = make('foot', '', shelf);
     this.feet = make('foot', '', shelf);
     this.bed = make('foot', '', shelf);
-    this.cat = make('thing cat', CAT, shelf);
+    this.cat = make('thing cat', CAT + '<button class="hit" type="button" aria-label="Pet the cat"></button>', shelf);
     this.clock = make('thing clock', CLOCK, shelf);
-    this.plant = make('thing plant', '<canvas></canvas>'.repeat(4), shelf);
+    this.plant = make('thing plant', '<canvas></canvas>'.repeat(4) + '<button class="hit" type="button" aria-label="Knock the plant pot off the shelf"></button>', shelf);
+    [this.cat, this.plant].forEach(el => el.removeAttribute('aria-hidden'));
     this.strands = STRANDS.map((s, i) => make('thing strand s' + i, '<div class="swing"><canvas></canvas><canvas></canvas></div>', shelf));
+    this.shelf = shelf;
     const hand = c => this.clock.querySelector('.' + c);
     const tick = () => {
       const d = new Date(), s = d.getSeconds(), m = d.getMinutes() + s / 60;
@@ -148,6 +151,88 @@ const Room = {
     clearTimeout(this.nap);
     this.nap = setTimeout(() => this.cat.classList.remove('awake'), 1500);
   },
+  // Touched: it winks, sticks its tongue out, and drops off again.
+  tease() {
+    this.stir();
+    this.cat.classList.remove('tease');
+    void this.cat.offsetWidth;
+    this.cat.classList.add('tease');
+    clearTimeout(this.cheek);
+    this.cheek = setTimeout(() => this.cat.classList.remove('tease'), 1300);
+    if (!this.shelf.inert) this.settle();
+  },
+  // The pot wobbles, drops off the shelf and breaks on the floor; a while later a new one grows.
+  async drop(onBreak, still) {
+    if (this.fallen) return;
+    this.fallen = true;
+    const parts = [this.plant, ...this.strands], pot = this.plant.children[3];
+    const run = (els, frames, options) => Promise.all(els.map(el => el.animate(frames, { fill: 'forwards', ...options }).finished));
+    const { x, floor, u } = this.pot, box = this.plant.getBoundingClientRect();
+    const fall = (innerHeight - 5 - box.bottom) * this.plant.offsetWidth / box.width;
+    parts.forEach(el => { el.style.transformOrigin = `${x}px ${floor}px`; });
+    if (still) {
+      onBreak();
+      await run([...parts, this.pots], { opacity: [1, 0] }, { duration: 200 });
+    } else {
+      await run(parts, [
+        { rotate: '0deg', translate: '0 0' }, { rotate: '-7deg', translate: '0 0' }, { rotate: '8deg', translate: '0 0' },
+        { rotate: '-5deg', translate: '0 0' }, { rotate: '13deg', translate: `${5 * u}px ${-9 * u}px` }], { duration: 640, easing: 'ease-in-out' });
+      parts.forEach(el => el.classList.add('falling'));
+      run([this.pots], { opacity: [1, 0] }, { duration: 160 });
+      await run(parts, [{ rotate: '13deg', translate: `${5 * u}px ${-9 * u}px` }, { rotate: '34deg', translate: `${16 * u}px ${fall}px` }],
+        { duration: 130 + Math.sqrt(Math.max(fall, 1)) * 21, easing: 'cubic-bezier(.5,0,.95,.6)' });
+      onBreak();
+      const bits = this.shatter(pot, x + 16 * u, u, 34);
+      pot.style.visibility = 'hidden';
+      await run(parts, [{ rotate: '34deg' }, { rotate: '86deg', offset: .6 }, { rotate: '80deg', offset: .8 }, { rotate: '84deg' }], { duration: 520, easing: 'ease-in' });
+      await run([...parts, ...bits], { opacity: [1, 0] }, { delay: 2100, duration: 600 });
+      bits.forEach(el => el.remove());
+    }
+    await new Promise(r => setTimeout(r, 500));
+    pot.style.visibility = '';
+    const all = [...parts, this.pots];
+    all.forEach(el => { el.classList.remove('falling'); el.getAnimations().forEach(a => a.cancel()); });
+    parts.forEach(el => { el.style.transformOrigin = `${this.pot.x}px ${this.pot.floor}px`; });
+    run([this.pots], { opacity: [0, 1] }, { duration: 500, fill: 'none' });
+    await run(parts, still ? { opacity: [0, 1] } : [{ scale: .1, opacity: 0 }, { opacity: 1, offset: .3 }, { scale: 1.05, offset: .7 }, { scale: 1 }], { duration: still ? 300 : 900, easing: 'ease-out', fill: 'none' });
+    this.fallen = false;
+  },
+  // Cuts the drawn pot into pieces and throws them, with its soil, across the floor.
+  shatter(pot, cx, u, tilt) {
+    const k = pot.width / (200 * u), N = 3, X = 47, Y = 108, W = 106, H = 101, rand = (a, b) => a + Math.random() * (b - a);
+    const grid = Array.from({ length: N + 1 }, (_, r) => Array.from({ length: N + 1 }, (_, c) => [
+      X + W * (c + (c % N ? rand(-.25, .25) : 0)) / N, Y + H * (r + (r % N ? rand(-.25, .25) : 0)) / N]));
+    const pieces = [], a = tilt * Math.PI / 180, ground = innerHeight - 5;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const q = [grid[r][c], grid[r][c + 1], grid[r + 1][c + 1], grid[r + 1][c]];
+      const xs = q.map(p => p[0]), ys = q.map(p => p[1]), l = Math.min(...xs), t = Math.min(...ys), w = Math.max(...xs) - l, h = Math.max(...ys) - t;
+      const el = document.createElement('canvas'), g = el.getContext('2d');
+      el.width = Math.ceil(w * k * u); el.height = Math.ceil(h * k * u);
+      g.beginPath(); q.forEach(p => g.lineTo((p[0] - l) * k * u, (p[1] - t) * k * u)); g.clip();
+      g.drawImage(pot, -l * k * u, -t * k * u);
+      pieces.push({ el, w: w * u, h: h * u, dx: (l + w / 2 - 100) * u, dy: (t + h / 2 - 209) * u, turn: tilt });
+    }
+    for (let i = 0; i < 22; i++) {
+      const el = document.createElement('i'), s = rand(3, 9) * u;
+      el.style.background = ['#4a3224', '#3a261a', '#5d4030'][i % 3];
+      pieces.push({ el, w: s, h: s * .8, dx: rand(-34, 34) * u, dy: rand(-85, -20) * u, turn: 0 });
+    }
+    return pieces.map(({ el, w, h, dx, dy, turn }) => {
+      el.className = 'bit'; el.style.width = w + 'px'; el.style.height = h + 'px';
+      let x = cx + dx * Math.cos(a) - dy * Math.sin(a), y = ground + dx * Math.sin(a) + dy * Math.cos(a);
+      let vx = (x - cx) * 3.4 + rand(-130, 130), vy = rand(-430, -90), spin = rand(-420, 420);
+      const low = ground - Math.min(w, h) * .42, frames = [];
+      y = Math.min(y, low);
+      for (let i = 0; i <= 60; i++) {
+        frames.push({ transform: `translate(${(x - w / 2).toFixed(1)}px,${(y - h / 2).toFixed(1)}px) rotate(${turn.toFixed(1)}deg)` });
+        vy += 1900 / 45; x += vx / 45; y += vy / 45; turn += spin / 45;
+        if (y > low) { y = low; vy = vy > 90 ? -vy * .32 : 0; vx *= .55; spin *= .45; }
+      }
+      this.shelf.append(el);
+      el.animate(frames, { duration: 1330, fill: 'forwards' });
+      return el;
+    });
+  },
   // u: pixels per drawing unit. side: free shelf on each side of the books.
   place({ u, side, left, right, floor, front, depth, shelfH }) {
     const show = side > 205 * u, both = side > 318 * u;       // on a short shelf the cat gets the clock's place
@@ -160,6 +245,7 @@ const Room = {
     const gap = both ? (side - 292 * u) / 3 : (side - 172 * u) / 2;
     const cx = left - side + gap + 60 * u, catX = left - gap - 172 * u, x = right + side * .5 - 100 * u;
     put(this.clock, cx - 60 * u, floor - 130 * u, front - 60, 120 * u, 130 * u);
+    this.pot = { x: x + 100 * u, floor, u };
     put(this.plant, x, floor - 209 * u, front - 34, 200 * u, 210 * u);
     PLANT.forEach((svg, i) => paint(this.plant.children[i], svg, 200 * u, 210 * u));
     STRANDS.forEach((s, i) => [0, 1].forEach(layer =>

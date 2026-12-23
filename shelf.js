@@ -250,6 +250,7 @@
     room.classList.remove('paused');
     $('#play').setAttribute('aria-label', 'Pause animation');
     scrim.classList.add('on');
+    shelf.inert = true;
     bar.inert = false;
     books.forEach(o => { o.spine.inert = true; });
     $('#close').focus({ preventScroll: true });
@@ -264,6 +265,7 @@
     b.text.inert = true;
     room.classList.remove('reading');
     scrim.classList.remove('on');
+    shelf.inert = false;
     bar.inert = true;
     books.forEach(o => { o.spine.inert = false; o.wantHover = 0; });
     b.spine.focus({ preventScroll: true, focusVisible: false });
@@ -310,6 +312,17 @@
     try { localStorage.setItem('shelf-sound', Sound.on ? 'on' : 'off'); } catch {}
   });
   try { setSound(localStorage.getItem('shelf-sound') === 'on'); } catch {}
+
+  // The cat and the pot answer to a touch. With the sound off, the speaker nods to say there's more.
+  const nudge = () => { if (!Sound.on) sound.animate({ scale: [1, 1.35, 1, 1.2, 1] }, { duration: 700, easing: 'ease-in-out' }); };
+  let teased = 0;
+  $('.hit', Room.cat).addEventListener('click', () => { Sound.wake(); Sound.meow(teased++); Room.tease(); nudge(); });
+  $('.hit', Room.plant).addEventListener('click', () => {
+    if (Room.fallen) return;
+    Sound.wake();
+    nudge();
+    Room.drop(() => { Sound.smash(); if (!active) { Room.stir(); Room.settle(); } }, still.matches);
+  });
 
   let downX = null;
   room.addEventListener('pointerdown', e => { downX = e.clientX; });

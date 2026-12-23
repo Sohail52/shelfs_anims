@@ -102,7 +102,7 @@
       css(b.shade, { width: px(t + 10), height: px(depth - 16) });
     });
 
-    const w = Math.min(vw * .92, x + shelfH * 1.7), left = (vw - w) / 2, front = 22 - back;
+    const w = Math.min(vw * .92, x + shelfH * 1.9), left = (vw - w) / 2, front = 22 - back;
     L.depth = depth;
     css(board, { width: px(w), height: px(depth), transform: `translate3d(${px(left)},${px(floor)},${px(front)}) rotateX(-90deg)` });
     Room.place({ u: shelfH / 400, side: (w - x) / 2, left: shift, right: shift + x, floor, front, depth, shelfH });
@@ -219,6 +219,7 @@
     b.film ??= b.data.blank ? NO_FILM : createFilm(b.plate, b.data.id);
     room.classList.toggle('unwritten', !!b.data.blank);
     Sound.wake();
+    Room.stir();
     b.started = false;
     b.film.seek(0);
     room.classList.add('reading');
@@ -244,7 +245,7 @@
     b.spine.focus({ preventScroll: true, focusVisible: false });
     wake();
   }
-  function shelved(b) { b.film?.seek(0); }
+  function shelved(b) { b.film?.seek(0); if (!active) Room.settle(); }
   function play(b) {
     if (b.started) return;
     b.started = true;

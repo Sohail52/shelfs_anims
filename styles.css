@@ -57,6 +57,22 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .plant canvas:not(:last-child) { transform-origin: 50% 56%; animation: rustle 2.3s ease-in-out infinite alternate; }
 .plant canvas:nth-child(2) { animation-duration: 1.7s; animation-delay: -.8s; }
 .plant canvas:nth-child(3) { animation-duration: 2.9s; animation-delay: -1.7s; }
+
+.cat svg { position: absolute; inset: 0; }
+.cat-body { transform-origin: 50% 58.8%; animation: breathe 2.4s ease-in-out infinite alternate; }
+.cat-head { animation: nod 2.4s ease-in-out infinite alternate; }
+.cat-tail { transform-origin: 11% 54%; animation: tail 4.2s ease-in-out infinite alternate; }
+.cat :is(.eye, .lid, .ear) { transform-box: fill-box; }
+.cat .eye { transform-origin: center; transform: scaleY(0); opacity: 0; transition: transform .8s ease-in, opacity .1s .7s; }
+.cat .lid { transition: opacity .2s .6s; }
+.awake .eye { transform: none; opacity: 1; transition: transform .16s ease-out; }
+.awake .lid { opacity: 0; transition: none; }
+.cat .ear { transform-origin: 50% 100%; }
+.twitch .far { animation: twitch .5s ease-out; }
+@keyframes breathe { from { transform: scale(1); } to { transform: scale(1.008, 1.045); } }
+@keyframes nod { from { transform: translateY(0); } to { transform: translateY(-1px); } }
+@keyframes tail { from { transform: rotate(5deg); } to { transform: rotate(-6deg); } }
+@keyframes twitch { 20% { transform: rotate(14deg); } 40% { transform: rotate(-4deg); } 60% { transform: rotate(10deg); } }
 @keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(3deg) translateY(14px); } }
 @keyframes hang { from { transform: rotate(-3deg) skewX(2deg); } to { transform: rotate(3.400deg) skewX(-2deg); } }
 @keyframes flutter { from { transform: rotate(-.8deg) translateY(-1px); } to { transform: rotate(.8deg) translateY(1.5px); } }

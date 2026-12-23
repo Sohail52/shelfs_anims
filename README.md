@@ -18,7 +18,7 @@ python -m http.server 4173
 | `scenes.js`  | The six 15-second animations, as SVG plus timed moves              |
 | `shelf.js`   | Layout, the 3D book, opening and closing                           |
 | `sound.js`   | The soft hush as a book opens, made in the browser                 |
-| `room.js`    | The sunlight, plant and clock around the books                     |
+| `room.js`    | The sunlight, plant, cat and clock around the books                |
 | `styles.css` | Looks                                                              |
 
 A new book needs an entry in `books.js` and a scene with the same `id` in `scenes.js`.

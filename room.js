@@ -1,4 +1,4 @@
-// What surrounds the books: sunlight on the wall, a plant and a clock that keeps real time.
+// What surrounds the books: sunlight on the wall, a plant, a sleeping cat and a clock that keeps real time.
 const LEAF = 'M0 0C-9-7-17 3-13 13-10 22-3 26 0 33 3 26 10 22 13 13 17 3 9-7 0 0Z';
 const GREENS = ['#3d6a49', '#4e8058', '#2f5540', '#5f9164'];
 const leaf = (x, y, turn, size, n) =>
@@ -46,6 +46,33 @@ const CLOCK = `<svg viewBox="0 0 120 130">
   <path class="minute" d="M60 70V29" stroke="#33291c" stroke-width="3" stroke-linecap="round"/>
   <path class="second" d="M60 74V27" stroke="#c93408" stroke-width="1.300"/><circle cx="60" cy="63" r="3.500" fill="#c93408"/></svg>`;
 
+// Asleep on the shelf (its floor is y=100) with its tail over the edge. Body, tail and head are
+// separate pictures so each can move on its own.
+const CAT = (() => {
+  const svg = (cls, inner) => `<svg class="${cls}" viewBox="0 0 176 170">${inner}</svg>`;
+  const ear = (cls, d, inner) => `<g class="${cls}"><path d="${d}" fill="#cf8440"/><path d="${inner}" fill="#e9b49a"/></g>`;
+  return svg('cat-body', `
+    <defs><linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e9a45c"/><stop offset="1" stop-color="#c97a35"/></linearGradient>
+      <clipPath id="back"><path d="M8 100C0 66 26 33 76 31c50-2 86 24 88 69z"/></clipPath></defs>
+    <path d="M8 100C0 66 26 33 76 31c50-2 86 24 88 69z" fill="url(#fur)"/>
+    <g clip-path="url(#back)" fill="none" stroke="#a95f26" stroke-width="6" stroke-linecap="round" opacity=".75"><path d="M40 28c-4 8-5 15-3 22M59 24c-4 9-5 18-2 27M79 22c-3 9-3 18 0 26M99 25c-1 8 0 14 4 20"/><path d="M2 70c7-1 12 1 17 5M4 84c7-2 11-1 16 2"/></g>
+    <path d="M26 100C16 76 36 60 57 67c18 6 24 20 22 33" fill="#dd9449"/><path d="M27 97C19 76 37 61 57 67c16 5 23 17 22 29" fill="none" stroke="#a95f26" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50 100c0-7 6-10 14-10h16c7 0 11 4 11 10z" fill="#f8e6cd"/>`)
+  + svg('cat-tail', `<path d="M20 88C6 92 3 104 8 118c4 12 11 17 9 29" fill="none" stroke="#cf8440" stroke-width="12" stroke-linecap="round"/><path d="M17 138c1 3 1 6 0 9" fill="none" stroke="#f8e6cd" stroke-width="12" stroke-linecap="round"/><path d="M1 107l12-3M4 121l11-5" stroke="#a95f26" stroke-width="4" opacity=".7"/>`)
+  + svg('cat-head', `
+    <path d="M88 100c0-6 5-9 12-9h42c8 0 12 4 12 9z" fill="#f8e6cd"/><path d="M108 100v-4M116 100v-4M134 100v-4M142 100v-4" stroke="#c99f74" stroke-width="1.500" stroke-linecap="round"/>
+    ${ear('ear', 'M98 62 97 36c0-3 3-4 5-2l18 15z', 'M102 57l-1-14 11 9z')}${ear('ear far', 'M152 62l1-26c0-3-3-4-5-2l-18 15z', 'M148 57l1-14-11 9z')}
+    <path d="M125 44c20 0 33 12 33 28 0 15-14 24-33 24s-33-9-33-24c0-16 13-28 33-28z" fill="#e39c53"/>
+    <path d="M125 44v11M115 46l2 8M135 46l-2 8M93 71l9 1M94 79l8-1M157 71l-9 1M156 79l-8-1" stroke="#a95f26" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    <path d="M125 74c5 0 7 3 12 5 6 3 4 16-12 16s-18-13-12-16c5-2 7-5 12-5z" fill="#f8e6cd"/>
+    <path d="M121.500 78.500h7c1 0 1 1 .5 1.800l-3 3a1.400 1.400 0 0 1-2 0l-3-3c-.5-.8-.5-1.800.5-1.800z" fill="#c96f5e"/>
+    <path d="M125 83.500c0 4-5 5-8 3M125 83.500c0 4 5 5 8 3" fill="none" stroke="#6d3d1c" stroke-width="1.600" stroke-linecap="round"/>
+    <path d="M104 83 86 80M104 87l-17 3M146 83l18-3M146 87l17 3" stroke="#fff6e6" stroke-width="1" stroke-linecap="round" opacity=".85"/>
+    <path d="M104 70c3 4 9 4 12 0" fill="none" stroke="#6d3d1c" stroke-width="2.200" stroke-linecap="round"/>
+    <path class="lid" d="M134 70c3 4 9 4 12 0" fill="none" stroke="#6d3d1c" stroke-width="2.200" stroke-linecap="round"/>
+    <g class="eye"><ellipse cx="140" cy="70" rx="7" ry="6" fill="#dfe58a" stroke="#6d3d1c" stroke-width="1.600"/><ellipse cx="142" cy="70" rx="1.900" ry="4.800" fill="#22160c"/><circle cx="143.500" cy="67.800" r="1.200" fill="#fff"/></g>`);
+})();
+
 // Sun through a paned window, with a branch moving outside it.
 const SUN = `<svg viewBox="0 0 900 700" preserveAspectRatio="none"><defs><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter></defs>
   <g fill="#fff6d8" filter="url(#soft)">${[0, 1, 2].map(c => [0, 1].map(r => `<path d="M${150 + c * 196 + r * 88} ${40 + r * 300}h178l84 282h-178z"/>`).join('')).join('')}</g></svg>`;
@@ -85,6 +112,8 @@ const Room = {
     this.cast = make('cast', '', scene);
     this.pots = make('foot', '', scene);
     this.feet = make('foot', '', scene);
+    this.bed = make('foot', '', scene);
+    this.cat = make('thing cat', CAT, scene);
     this.clock = make('thing clock', CLOCK, scene);
     this.plant = make('thing plant', '<canvas></canvas>'.repeat(4), scene);
     this.strands = STRANDS.map((s, i) => make('thing strand s' + i, '<div class="swing"><canvas></canvas><canvas></canvas></div>', scene));
@@ -96,17 +125,40 @@ const Room = {
       hand('second').setAttribute('transform', `rotate(${s * 6} 60 63)`);
     };
     tick();
+    // Now and then an ear twitches in its sleep.
+    const dream = () => {
+      this.twitch();
+      setTimeout(dream, 6000 + Math.random() * 9000);
+    };
+    setTimeout(dream, 5000);
     setInterval(() => { if (!document.hidden && !room.classList.contains('reading')) tick(); }, 1000);
+  },
+  twitch() {
+    this.cat.classList.remove('twitch');
+    void this.cat.offsetWidth;
+    this.cat.classList.add('twitch');
+  },
+  // One eye opens as a book leaves, and stays on it until it has been back a moment.
+  stir() {
+    clearTimeout(this.nap);
+    this.cat.classList.add('awake');
+    this.twitch();
+  },
+  settle() {
+    clearTimeout(this.nap);
+    this.nap = setTimeout(() => this.cat.classList.remove('awake'), 1500);
   },
   // u: pixels per drawing unit. side: free shelf on each side of the books.
   place({ u, side, left, right, floor, front, depth, shelfH }) {
-    const show = side > 205 * u;
-    [this.clock, this.plant, this.pots, this.feet, ...this.strands].forEach(el => { el.hidden = !show; });
+    const show = side > 205 * u, both = side > 318 * u;       // on a short shelf the cat gets the clock's place
+    [this.clock, this.feet].forEach(el => { el.hidden = !both; });
+    [this.plant, this.pots, this.cat, this.bed, ...this.strands].forEach(el => { el.hidden = !show; });
     const px = n => n.toFixed(1) + 'px';
     const put = (el, x, y, z, w, h) => Object.assign(el.style, { width: px(w), height: px(h), transform: `translate3d(${px(x)},${px(y)},${px(z)})` });
     put(this.cast, left + shelfH * .1, floor - shelfH * .86, front - depth + 1, right - left, shelfH * .86);
     if (!show) return;
-    const cx = left - side * .5, x = right + side * .5 - 100 * u;
+    const gap = both ? (side - 292 * u) / 3 : (side - 172 * u) / 2;
+    const cx = left - side + gap + 60 * u, catX = left - gap - 172 * u, x = right + side * .5 - 100 * u;
     put(this.clock, cx - 60 * u, floor - 130 * u, front - 60, 120 * u, 130 * u);
     put(this.plant, x, floor - 209 * u, front - 34, 200 * u, 210 * u);
     PLANT.forEach((svg, i) => paint(this.plant.children[i], svg, 200 * u, 210 * u));
@@ -116,5 +168,7 @@ const Room = {
     const lay = (el, l, w) => Object.assign(el.style, { width: px(w), height: px(56), transform: `translate3d(${px(l)},${px(floor - .5)},${px(front - 14)}) rotateX(-90deg)` });
     lay(this.pots, x + 56 * u, 112 * u);
     lay(this.feet, cx - 44 * u, 104 * u);
+    lay(this.bed, catX + 6 * u, 162 * u);
+    put(this.cat, catX, floor - 100 * u, front + 2, 176 * u, 170 * u);
   },
 };

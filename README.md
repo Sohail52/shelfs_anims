@@ -1,0 +1,20 @@
+# Shelf
+
+Six projects as books on a shelf. Click one and it slides out, turns and opens: a 15-second
+animation on the left page, a short description on the right. Click outside the book, or press
+Esc, and it goes back.
+
+Plain HTML, CSS and JavaScript, with no build step. Open `index.html`, or serve the folder:
+
+```bash
+python -m http.server 4173
+```
+
+| File         | What's in it                                                       |
+| ------------ | ------------------------------------------------------------------ |
+| `books.js`   | Titles, colours, copy and links. Add or edit a book here           |
+| `scenes.js`  | The six 15-second animations, as SVG plus timed moves              |
+| `shelf.js`   | Layout, the 3D book, opening and closing                           |
+| `styles.css` | Looks                                                              |
+
+A new book needs an entry in `books.js` and a scene with the same `id` in `scenes.js`.

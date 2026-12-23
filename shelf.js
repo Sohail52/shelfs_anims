@@ -20,6 +20,8 @@
   };
   scene.style.perspective = PERSPECTIVE + 'px';
   const wallShade = add('wall-shade'), board = add('board'), lip = add('lip');
+  lip.append(note);
+  Room.build(room, scene);
 
   const books = BOOKS.map((data, i) => {
     const shade = add('stand-shade');
@@ -33,7 +35,7 @@
       <div class="back cloth"></div>
       <div class="rim cloth"></div>
       <div class="edge fore"></div><div class="edge flat top"></div>
-      <button class="spine cloth" type="button" aria-label="Open ${data.title}"><b>${data.title}</b>${emblem}</button>
+      <button class="spine cloth" type="button" aria-label="Open ${data.title}"><b>${data.title}</b><svg class="motif" viewBox="0 0 40 110" aria-hidden="true">${data.motif}</svg>${emblem}</button>
       <article class="text recto sheet" inert aria-label="${data.title}">
         <h2>${data.title}</h2>
         <p>${data.blurb}</p>
@@ -66,10 +68,10 @@
     // Even whole numbers keep the open pages on the pixel grid, so text stays sharp.
     const H = Math.round((single ? Math.min(vh * .74, vw * .86 * RATIO) : Math.min(vh * .8, vw * .45 * RATIO, 760)) / 2) * 2;
     const W = Math.round(H / RATIO / 2) * 2;
-    const shelfH = Math.min(vh * .5, vw * .8, 460);
+    const shelfH = Math.min(vh * .5, vw * (vw < 720 ? .8 : .42), 460);
     const maxT = Math.max(...BOOKS.map(b => b.thick)) * W;
     const back = maxT + 60;                             // the shelf stands this far behind the open book
-    const floor = vh * .5 + shelfH * .46;
+    const floor = vh * .5 + shelfH * .52;
     const depth = shelfH / RATIO + 26;
     L = { vw, vh, W, H, single, back, floor, openX: Math.round(vw / 2), openY: Math.round(vh * (single ? .45 : .47)) };
     room.classList.toggle('single', single);
@@ -101,15 +103,13 @@
       css(b.shade, { width: px(t + 10), height: px(depth - 16) });
     });
 
-    const w = Math.min(vw * .92, x + shelfH * 1.15), left = (vw - w) / 2, front = 22 - back;
+    const w = Math.min(vw * .92, x + shelfH * 1.7), left = (vw - w) / 2, front = 22 - back;
     L.depth = depth;
     css(board, { width: px(w), height: px(depth), transform: `translate3d(${px(left)},${px(floor)},${px(front)}) rotateX(-90deg)` });
-    css(lip, { width: px(w), height: px(Math.max(12, shelfH * .04)), transform: `translate3d(${px(left)},${px(floor)},${px(front)})` });
-    css(wallShade, { width: px(w * .96), height: px(shelfH * .16), transform: `translate3d(${px(left + w * .02)},${px(floor + 22)},${px(front - depth)})` });
+    Room.place({ u: shelfH / 400, side: (w - x) / 2, left: shift, right: shift + x, floor, front, depth, shelfH });
+    css(lip, { width: px(w), height: px(Math.max(28, shelfH * .078)), transform: `translate3d(${px(left)},${px(floor)},${px(front)})` });
+    css(wallShade, { width: px(w * .96), height: px(shelfH * .16), transform: `translate3d(${px(left + w * .02)},${px(floor + 34)},${px(front - depth)})` });
     scrim.style.transform = `translateZ(${px(front + 14)})`;
-    // Where the lip lands on screen after perspective, so the note can sit under it.
-    const k = PERSPECTIVE / (PERSPECTIVE - front);
-    note.style.top = px(vh / 2 + (floor - vh / 2) * k + shelfH * .04 + Math.max(36, vh * .055));
     draw();
   }
 
@@ -144,7 +144,7 @@
     const x = mix(restX, mix(openX - W / 2, targetX, lid), turn);
     const y = mix(b.y, openY, turn) - Math.sin(Math.PI * clamp(p / .52)) * H * .02;
     const outZ = -back + W * b.s + 30;
-    const z = mix(mix(-back + b.hover * 22, outZ, pull), -(b.T / 2 - 5), span(p, .22, .56));
+    const z = mix(mix(-back + b.hover * 34, outZ, pull), -(b.T / 2 - 5), span(p, .22, .56));
     const s = mix(b.s, 1, turn);
     b.el.style.transform = `translate3d(${px(x)},${px(y)},${px(z)}) rotateZ(${(lean * (1 - pull)).toFixed(3)}deg) rotateY(${(90 * (1 - turn)).toFixed(3)}deg) scale3d(${s.toFixed(4)},${s.toFixed(4)},${s.toFixed(4)})`;
 
@@ -167,10 +167,13 @@
     });
   }
 
+  // The viewpoint follows the mouse a little, and settles to the centre as a book opens.
+  const look = { x: 0, y: 0, tx: 0, ty: 0 };
   let active = null, last = null;
   function draw() {
     books.forEach(pose);
     const dim = Math.max(...books.map(b => span(b.p, .05, .5)));
+    scene.style.perspectiveOrigin = `${(50 + look.x * 12 * (1 - dim)).toFixed(3)}% ${(50 + look.y * 9 * (1 - dim)).toFixed(3)}%`;
     scrim.style.opacity = (dim * .94).toFixed(3);
     if (last) scrim.style.background = last.data.room;
   }
@@ -195,6 +198,10 @@
       if (Math.abs(b.hover - want) > .002) { b.hover += (want - b.hover) * (1 - Math.exp(-dt / 70)); moved = true; } else b.hover = want;
     });
     if (Math.abs(panNow - pan) > .001) { panNow = still.matches ? pan : panNow + (pan - panNow) * (1 - Math.exp(-dt / 110)); moved = true; } else panNow = pan;
+    if (Math.abs(look.tx - look.x) + Math.abs(look.ty - look.y) > .002) {
+      const k = 1 - Math.exp(-dt / 180);
+      look.x += (look.tx - look.x) * k; look.y += (look.ty - look.y) * k; moved = true;
+    }
     if (moved) { draw(); busy = true; }
     if (active && active.film) { follow(active); busy = busy || active.film.playing; }
     raf = busy ? requestAnimationFrame(tick) : 0;
@@ -282,6 +289,11 @@
     if (active && L.single && e.key === 'ArrowLeft') turnTo(0);
   });
 
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || active || still.matches) return;
+    look.tx = e.clientX / innerWidth * 2 - 1; look.ty = e.clientY / innerHeight * 2 - 1;
+    wake();
+  });
   addEventListener('resize', layout);
   layout();
   wake();
